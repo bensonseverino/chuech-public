@@ -9,6 +9,7 @@ import Revealer from './Revealer'
 import { ROUTES } from '../routes'
 import JsonLd from '../seo/JsonLd'
 import { organization } from '../seo/structured-data'
+import GoogleAnalytics from './GoogleAnalytics'
 
 /**
  * Router shell (services spec §3.1): sticky header, `<main id="main">` with the
@@ -50,6 +51,7 @@ export default function RootLayout() {
   return (
     <SmoothScrollProvider>
       <JsonLd data={organization()} />
+      <GoogleAnalytics />
       <ScrollManager />
       {/* Keyed by pathname so it remounts and replays on every route change. */}
       <Revealer key={pathname} />

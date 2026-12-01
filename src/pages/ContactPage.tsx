@@ -7,6 +7,7 @@ import ContactMap from '@/components/ContactMap'
 import ContactPageForm from '@/components/ContactPageForm'
 import Container from '@/components/primitives/Container'
 import HighlightReveal from '@/components/ui/HighlightReveal'
+import { trackLinkClick } from '@/lib/analytics'
 
 const TEL_HREF = `tel:${contact.phone.replace(/\s/g, '')}`
 const MAIL_HREF = `mailto:${contact.email}`
@@ -61,10 +62,18 @@ export default function ContactPage() {
             data-hero-block
             className="mx-auto mt-10 flex flex-col items-center gap-3 text-center text-[1.5rem] leading-[1.3] sm:mt-12 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-5 sm:text-[1.25rem] lg:mt-16 lg:text-[1.75rem]"
           >
-            <a href={MAIL_HREF} className={DETAIL_LINK}>
+            <a
+              href={MAIL_HREF}
+              className={DETAIL_LINK}
+              onClick={() => trackLinkClick('email', contact.email)}
+            >
               {contact.email}
             </a>
-            <a href={TEL_HREF} className={DETAIL_LINK}>
+            <a
+              href={TEL_HREF}
+              className={DETAIL_LINK}
+              onClick={() => trackLinkClick('phone', contact.phone)}
+            >
               {contact.phone}
             </a>
             <p className="text-white">{contact.address}</p>

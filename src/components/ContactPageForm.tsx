@@ -4,6 +4,7 @@ import { useFormSubmit } from '@/hooks/useFormSubmit'
 import { useTurnstile, TurnstileField } from '@/components/forms/TurnstileField'
 import HoneypotField from '@/components/forms/HoneypotField'
 import { contact } from '@/data/contact'
+import { trackFormSubmit } from '@/lib/analytics'
 
 type FieldName = 'name' | 'email' | 'phone' | 'referral' | 'message'
 type Errors = Partial<Record<FieldName, string>>
@@ -128,7 +129,10 @@ export default function ContactPageForm() {
 
     const sent = await submit(values, honeypotRef.current?.value ?? '')
     // Typed values only clear on success (forms-reviews spec §8.3).
-    if (sent) setValues(EMPTY)
+    if (sent) {
+      setValues(EMPTY)
+      trackFormSubmit('contact')
+    }
   }
 
   return (
