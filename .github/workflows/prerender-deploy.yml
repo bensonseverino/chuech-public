@@ -31,7 +31,16 @@ jobs:
       - name: Build and prerender every route
         run: npm run build
         env:
+          # Both names are needed: the prerender script reads CMS_API_URL, and
+          # Vite bakes VITE_CMS_API_URL into the bundle that src/lib/forms.ts
+          # posts to, so the deployed build uses the same API as the prerender.
           CMS_API_URL: ${{ vars.CMS_API_URL }}
+          VITE_CMS_API_URL: ${{ vars.VITE_CMS_API_URL }}
+          # Baked into the Turnstile field at build time (src/components/forms/
+          # TurnstileField.tsx). It is a public site key, not a secret, so it
+          # belongs here as a variable rather than in the Pages dashboard.
+          VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_GA_ID: ${{ vars.VITE_GA_ID }}
 
       - name: Deploy dist/ to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
