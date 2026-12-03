@@ -132,6 +132,10 @@ type CaseStudyInput = {
   image?: string
   publishedAt?: string
   categories?: string[]
+  /** Catalog service slugs the project was delivered under (bagel-bar §5). */
+  services?: string[]
+  /** Publication year from the bagel-bar v2 `year` field. */
+  year?: number
 }
 
 export function caseStudy({
@@ -141,8 +145,15 @@ export function caseStudy({
   image,
   publishedAt,
   categories = [],
+  services = [],
+  year,
 }: CaseStudyInput): JsonNode[] {
   const published = publishedAt && new Date(publishedAt).getUTCFullYear() > 1971 ? publishedAt : null
+  // The studio is the creator (SEO spec Step 2): explicit `creator` + `dateCreated`
+  // on the CreativeWork node so the relationship is machine-readable.
+  const creator = { '@id': ORG_ID, name: SITE.name }
+  const dateCreated = year ?? (published ? new Date(published).getUTCFullYear() : undefined)
+
   return [
     {
       '@type': 'CreativeWork',
@@ -150,11 +161,16 @@ export function caseStudy({
       description,
       ...(image ? { image } : {}),
       url: `${SITE.url}${path}`,
+      creator,
       author: { '@id': ORG_ID },
       publisher: { '@id': ORG_ID },
+      ...(dateCreated && dateCreated > 1971 ? { dateCreated: String(dateCreated) } : {}),
       ...(published ? { datePublished: published } : {}),
       ...(categories.length
         ? { about: categories.map((name) => ({ '@type': 'Thing', name })) }
+        : {}),
+      ...(services.length
+        ? { keywords: services.join(', ') }
         : {}),
     },
     ...((breadcrumbs(path, title) ? [breadcrumbs(path, title) as JsonNode] : [])),

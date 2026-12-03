@@ -25,6 +25,40 @@ export const EVENTOTRON_FALLBACK: ProjectDetailData = {
   title: 'Eventotron',
   image: slotImage('work-eventotron', 'Eventotron branding'),
   categories: [{ slug: 'branding', label: 'Branding' }],
+  layoutVersion: 1,
+  industry: 'Events & Entertainment',
+  year: 2024,
+  services: { primary: 'branding', selected: ['branding'], subServices: {} },
+  customTags: ['Branding', 'Web Design'],
+  sections: [
+    {
+      id: 'legacy-section-0',
+      heading: 'The Context',
+      body: '<p>We created a <mark data-highlight>new identity</mark> designed to feel as <mark data-highlight>energetic and creative</mark> as the industry itself.</p>',
+    },
+    {
+      id: 'legacy-section-1',
+      heading: 'Get Your Event On',
+      body: '<p>The idea was carried through a bold typographic style, bright colour palette and the new “Get Your Event On” strapline, before being brought to life across a completely new website.</p>',
+    },
+  ],
+  galleryBlocks: [
+    {
+      id: 'legacy-block-0',
+      layout: 'full',
+      ratio: 'natural',
+      items: [{ mediaId: 'fallback-feature', asset: slotImage('work-eventotron', 'The Eventotron logo lockup on yellow') }],
+    },
+    ...[0, 2, 4].map((start) => ({
+      id: `legacy-block-${start + 1}`,
+      layout: 'half' as const,
+      ratio: '4:5' as const,
+      items: [start, start + 1].map((i) => ({
+        mediaId: `fallback-gallery-${i}`,
+        asset: slotImage('work-eventotron', `Eventotron gallery image ${i + 1}`),
+      })),
+    })),
+  ],
   hero: {
     type: 'image',
     image: slotImage('work-eventotron', 'Eventotron branding'),

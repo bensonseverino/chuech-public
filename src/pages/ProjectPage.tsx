@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import ProjectHero from '../components/sections/ProjectHero'
+import StoryPanels from '../components/sections/StoryPanels'
+import ServiceTags from '../components/sections/ServiceTags'
+import GalleryBlocks from '../components/sections/GalleryBlocks'
 import CallBackCard from '../components/sections/CallBackCard'
 import SimilarWork from '../components/sections/SimilarWork'
 import Container from '../components/primitives/Container'
-import SectionHeading, { TITLE_ROLE } from '../components/primitives/SectionHeading'
-import CmsImage from '../components/primitives/CmsImage'
-import IntroHtml from '../content/live/intro-html'
 import { useProject } from '../content/live/hooks'
 import { EVENTOTRON_FALLBACK } from '../content/fallback-project'
 import { useCmsPreviewData } from '../cms/preview'
@@ -17,15 +17,19 @@ import { useScrollRefresh } from '../hooks/useScrollRefresh'
 import NotFoundPage from './NotFoundPage'
 
 /**
- * `/work/:slug` (cms-projects-spec.md §9.3): one case study, fetched by slug
- * and mapped onto the existing page sections and classes. Optional sections
- * (intro, feature, gallery, testimonial) are skipped entirely when their data
- * is empty — the empty-section rule (§2).
+ * `/work/:slug` — one case study in the bagel-bar format (§1–§3):
+ * full-bleed hero, stacked story panels with industry/year labels, gallery
+ * blocks in the repeating layout rhythm, a pill row of sub-services/custom
+ * tags, the testimonial, and More Works reusing the shared ProjectCard.
  *
- * Statuses (§9.4): a skeleton with the final layout's dimensions while loading;
- * the site's 404 page for unknown/draft slugs; a renamed slug redirects
- * (replace) to its new URL. With the API unreachable, `/work/eventotron` still
- * renders from the bundled fallback (§9.11).
+ * Legacy projects (layout_version = 1) arrive already normalised into the same
+ * v2 shape by the public API's single adapter (§2.3), so this page has no
+ * branching: every project renders through the same components (hard rule 1).
+ *
+ * Statuses: a skeleton with the final layout's dimensions while loading; the
+ * site's 404 page for unknown/draft slugs; a renamed slug redirects (replace)
+ * to its new URL. With the API unreachable, `/work/eventotron` still renders
+ * from the bundled fallback.
  */
 export default function ProjectPage() {
   const { slug = '' } = useParams()
@@ -55,8 +59,8 @@ export default function ProjectPage() {
   if (result.state === 'loading' && !shown) return <ProjectSkeleton />
   if (!shown) return <NotFoundPage />
 
-  const hasIntro = Boolean(shown.introHtml)
-  const hasFeature = Boolean(shown.feature?.heading || shown.feature?.text)
+  const hasGallery = (shown.galleryBlocks?.length ?? 0) > 0
+  const hasTags = (shown.customTags?.length ?? 0) > 0 || Object.keys(shown.services?.subServices ?? {}).length > 0
 
   return (
     <article>
@@ -75,76 +79,44 @@ export default function ProjectPage() {
           image: shown.seo.ogImage?.url,
           publishedAt: shown.publishedAt,
           categories: (shown.categories ?? []).map((category) => category.label),
+          services: shown.services?.selected ?? [],
+          year: shown.year ?? undefined,
         })}
       />
+
+      {/* 1 — Hero (includes the BackPill and the title/pill/description stack) */}
       <ProjectHero title={shown.title} categories={shown.categories} hero={shown.hero} />
 
-      {hasIntro ? (
-        <section aria-label="Introduction" className="py-[50px] md:py-[62px] lg:py-[80px]">
-          <Container>
-            <div className="mx-auto max-w-[880px] text-center text-[clamp(21px,15.3px+1.53vw,33px)] leading-[1.35] font-medium tracking-[-0.02em] text-obsidian">
-              <IntroHtml html={shown.introHtml ?? ''} />
-            </div>
-          </Container>
-        </section>
+      {/* 2 — Story panels (industry on panel 1, year on panel 2) */}
+      <StoryPanels
+        sections={shown.sections ?? []}
+        industry={shown.industry ?? ''}
+        year={shown.year ?? null}
+      />
+
+      {/* 3 — Gallery blocks in the shared layout rhythm */}
+      {hasGallery ? <GalleryBlocks blocks={shown.galleryBlocks} /> : null}
+
+      {/* 4 — Pill row: chosen sub-services + free-text tags */}
+      {hasTags ? (
+        <ServiceTags services={shown.services ?? { selected: [], subServices: {} }} customTags={shown.customTags ?? []} />
       ) : null}
 
-      {hasFeature ? (
-        <section aria-label={shown.feature?.heading || undefined} className="pb-[50px] md:pb-[62px] lg:pb-[80px]">
-          <Container>
-            <div className="grid gap-[25px] md:grid-cols-2 md:items-center md:gap-[30px] lg:gap-[calc(var(--u)*5)]">
-              <div className="min-w-0">
-                <SectionHeading variant="dot" className={`${TITLE_ROLE} text-obsidian`}>
-                  {shown.feature?.heading}
-                </SectionHeading>
-                {shown.feature?.text ? (
-                  <p className="mt-[25px] max-w-[440px] text-[16px] leading-[1.6] text-obsidian">
-                    {shown.feature.text}
-                  </p>
-                ) : null}
-              </div>
-              {shown.feature?.image ? (
-                <div className="min-w-0 overflow-hidden rounded-card-lg">
-                  <CmsImage
-                    asset={shown.feature.image}
-                    sizes="(min-width: 768px) 65vw, 100vw"
-                    className="aspect-[16/9]"
-                  />
-                </div>
-              ) : null}
-            </div>
-          </Container>
-        </section>
-      ) : null}
-
-      {shown.gallery.length > 0 ? (
-        <section aria-label="Gallery" className="pb-[50px] md:pb-[62px] lg:pb-[80px]">
-          <Container>
-            <ul className="grid grid-cols-1 gap-[25px] md:grid-cols-3 md:gap-[30px]">
-              {shown.gallery.map((image, index) => (
-                <li key={`${image.url}-${index}`} className="overflow-hidden rounded-card-lg">
-                  <CmsImage asset={image} sizes="(min-width: 768px) 33vw, 100vw" className="aspect-[16/9]" />
-                </li>
-              ))}
-            </ul>
-          </Container>
-        </section>
-      ) : null}
-
+      {/* 5 — Testimonial */}
       <CallBackCard
         testimonial={shown.testimonial}
         context={{ projectSlug: shown.slug, projectTitle: shown.title }}
       />
 
+      {/* 6 — More Works (reuses the shared ProjectCard via the carousel) */}
       {shown.related.length > 0 ? <SimilarWork projects={shown.related} /> : null}
     </article>
   )
 }
 
 /**
- * The loading skeleton (cms-projects-spec.md §9.4): the same blocks as the real
- * layout — hero card, centred intro lines, feature split, gallery grid — so
- * nothing jumps when the payload lands.
+ * The loading skeleton: same blocks as the real layout — hero card, story
+ * panel lines, gallery grid — so nothing jumps when the payload lands.
  */
 function ProjectSkeleton() {
   return (
@@ -156,21 +128,13 @@ function ProjectSkeleton() {
       </section>
       <section className="py-[50px] md:py-[62px] lg:py-[80px]">
         <Container>
-          <div className="mx-auto flex max-w-[880px] flex-col gap-[16px]">
-            <div className="h-[28px] w-3/4 rounded-pill bg-fog md:mx-auto md:h-[33px]" />
-            <div className="h-[28px] w-2/3 rounded-pill bg-fog md:mx-auto md:h-[33px]" />
-          </div>
-        </Container>
-      </section>
-      <section className="pb-[50px] md:pb-[62px] lg:pb-[80px]">
-        <Container>
           <div className="grid gap-[25px] md:grid-cols-2 md:gap-[30px]">
+            <div className="h-[16px] w-1/3 rounded-pill bg-fog" />
             <div className="flex flex-col gap-[16px]">
               <div className="h-[33px] w-2/3 rounded-pill bg-fog" />
               <div className="h-[16px] w-full rounded-pill bg-fog" />
               <div className="h-[16px] w-4/5 rounded-pill bg-fog" />
             </div>
-            <div className="aspect-[16/9] animate-pulse rounded-card-lg bg-fog" />
           </div>
         </Container>
       </section>

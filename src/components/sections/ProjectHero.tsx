@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { TransitionLink } from '@/components/TransitionLink'
 import Container from '../primitives/Container'
 import OutlineChip from '../primitives/OutlineChip'
-import LongArrow from '../primitives/LongArrow'
 import CmsImage from '../primitives/CmsImage'
+import BackPill from './BackPill'
 import type { ProjectDetailData } from '../../cms/projects'
 
 type ProjectHeroProps = {
@@ -49,14 +48,8 @@ export default function ProjectHero({ title, categories, hero }: ProjectHeroProp
             }}
           />
 
-          {/* Back pill */}
-          <TransitionLink
-            to="/work"
-            className="absolute top-[20px] left-[20px] inline-flex min-h-[44px] items-center gap-[10px] rounded-pill border border-white/20 bg-white/10 px-[20px] text-[14px] font-medium text-white backdrop-blur-sm transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:top-[30px] md:left-[30px]"
-          >
-            <LongArrow weight="thin" className="w-[34px] rotate-180 md:w-[47px]" />
-            Work
-          </TransitionLink>
+          {/* Back pill — a real router link so /work keeps the page transition. */}
+          <BackPill />
 
           {/* Bottom stack: title → pills → description (description right at md+). */}
           <div className="p-[25px] md:p-[30px] lg:p-[40px]">

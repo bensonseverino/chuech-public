@@ -30,6 +30,8 @@ export type ProjectView = {
   slug: string
   title: string
   tags: string[]
+  /** Catalog service slugs from the join table (bagel-bar `?service=` filter). */
+  serviceSlugs?: string[]
   image: string
   focus?: string
   /** Home panel column at md+; only the four Home cards need it. */

@@ -1,6 +1,6 @@
 import ServiceHero from '../components/sections/ServiceHero'
 import FeaturePanel from '../components/sections/FeaturePanel'
-import ProjectCarousel from '../components/sections/ProjectCarousel'
+import ServiceWork from '../components/sections/ServiceWork'
 import PillarsPanel from '../components/sections/PillarsPanel'
 import CallbackPanel from '../components/sections/CallbackPanel'
 import ExperienceSection from '../components/sections/ExperienceSection'
@@ -46,14 +46,12 @@ export default function ServicePage({ slug }: { slug: string }) {
       />
       <ServiceHero hero={page.hero} />
       <FeaturePanel feature={page.feature} />
-      {carousel.length > 0 ? (
-        <ProjectCarousel
-          heading={page.projects.heading}
-          viewAll={page.projects.viewAll}
-          projects={carousel}
-          regionLabel={page.projects.regionLabel}
-        />
-      ) : null}
+      <ServiceWork
+        heading={page.projects.heading}
+        viewAll={page.projects.viewAll}
+        projects={carousel}
+        regionLabel={page.projects.regionLabel}
+      />
       <PillarsPanel pillars={page.pillars} />
       <CallbackPanel why={page.why} testimonials={testimonials} />
       <ExperienceSection stats={stats} />

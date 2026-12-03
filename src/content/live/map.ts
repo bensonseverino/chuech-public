@@ -479,6 +479,7 @@ export function cardsFromCms(cards: ProjectCardData[]): ProjectView[] {
     slug: card.slug,
     title: card.title,
     tags: card.categories.map((category) => category.label),
+    serviceSlugs: card.categories.map((category) => category.slug),
     image: card.image.url,
     focus: `${card.image.focalX}% ${card.image.focalY}%`,
   }))

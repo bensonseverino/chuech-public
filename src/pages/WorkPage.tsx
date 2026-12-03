@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router'
 import PageHero from '../components/PageHero'
 import WorkGrid from '../components/sections/WorkGrid'
+import WorkFilters from '../components/sections/WorkFilters'
 import Pagination from '../components/Pagination'
 import ServiceLinks from '../components/sections/ServiceLinks'
 import Inline from '../content/live/inline'
@@ -31,11 +32,18 @@ export default function WorkPage() {
   useScrollRefresh(view)
 
   const [params] = useSearchParams()
-  const totalPages = Math.max(1, Math.ceil(view.projects.length / view.pageSize))
+  // `?service=` (bagel-bar §5.3): filter the published work by catalog slug.
+  // The slug is also a `project_categories.slug`, so the same join-table data
+  // the API returns drives both the chip row and this client-side filter.
+  const service = params.get('service')?.trim() || undefined
+  const filtered = service
+    ? view.projects.filter((project) => project.serviceSlugs?.includes(service))
+    : view.projects
+  const totalPages = Math.max(1, Math.ceil(filtered.length / view.pageSize))
   const raw = Number(params.get('page'))
   const page = Number.isInteger(raw) && raw >= 1 ? Math.min(raw, totalPages) : 1
   const start = (page - 1) * view.pageSize
-  const pageProjects = view.projects.slice(start, start + view.pageSize)
+  const pageProjects = filtered.slice(start, start + view.pageSize)
 
   // On page change, land on the top of the grid (grid top minus the sticky
   // header and 24px). The first render is skipped so a direct load keeps the
@@ -75,6 +83,7 @@ export default function WorkPage() {
         pillAMobileInset="0px"
         spacingBottom={{ mobile: '25px', tablet: '45px', desktop: '70px' }}
       />
+      <WorkFilters active={service} />
       <WorkGrid projects={pageProjects} />
       <Pagination page={page} totalPages={totalPages} />
       <ServiceLinks />

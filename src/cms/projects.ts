@@ -28,7 +28,49 @@ export type ProjectCardData = {
   categories: ProjectCategory[]
 }
 
+/** One gallery image reference inside a block. */
+export type GalleryItemRef = {
+  mediaId: string
+  alt?: string
+  focalX?: number
+  focalY?: number
+}
+
+/** One gallery block: layout, ratio, and its images. */
+export type GalleryBlockData = {
+  id: string
+  layout: 'full' | 'half' | 'wide-left' | 'wide-right' | 'thirds'
+  ratio: 'natural' | '16:9' | '4:5' | '1:1' | '3:4'
+  items: (GalleryItemRef & { asset: ImageAsset })[]
+}
+
+export type ProjectServicesData = {
+  primary?: string
+  selected: string[]
+  subServices: Record<string, string[]>
+}
+
+export type StorySectionData = {
+  id: string
+  heading: string
+  body: string
+}
+
 export type ProjectDetailData = ProjectCardData & {
+  /** 1 = legacy columns, 2 = bagel-bar JSON columns. */
+  layoutVersion: 1 | 2
+  /** Industry label shown beside the first story panel. */
+  industry: string
+  /** Publication year shown beside the second story panel. */
+  year: number | null
+  /** Normalized service assignment (spec §2.0). */
+  services: ProjectServicesData
+  /** Free-text tags outside the catalog. */
+  customTags: string[]
+  /** Story panels (spec §2.1). */
+  sections: StorySectionData[]
+  /** Gallery blocks (spec §1.4). */
+  galleryBlocks: GalleryBlockData[]
   hero: {
     type: 'image' | 'video'
     image: ImageAsset
@@ -106,6 +148,33 @@ export async function fetchAllProjects(
 export async function fetchProjectCategories(): Promise<ProjectCategory[] | null> {
   const data = await fetchEnvelope<{ categories: ProjectCategory[] }>('/project-categories')
   return data?.categories ?? null
+}
+
+// --- Services catalog -----------------------------------------------------------
+
+export type ServiceCatalogEntry = {
+  slug: string
+  name: string
+  route: string
+  subServices: string[]
+  label: string
+  projectCount: number
+}
+
+export async function fetchServices(): Promise<ServiceCatalogEntry[] | null> {
+  const data = await fetchEnvelope<{ services: ServiceCatalogEntry[] }>('/services')
+  return data?.services ?? null
+}
+
+export async function fetchProjectsByService(
+  serviceSlug: string,
+  options: { limit?: number; cursor?: number } = {},
+): Promise<ProjectList | null> {
+  const params = new URLSearchParams()
+  if (options.limit) params.set('limit', String(options.limit))
+  if (options.cursor) params.set('cursor', String(options.cursor))
+  const query = params.toString()
+  return fetchEnvelope<ProjectList>(`/services/${encodeURIComponent(serviceSlug)}/projects${query ? `?${query}` : ''}`)
 }
 
 /** Draft preview (§5.1): a short-lived signed token from the CMS Preview button. */
