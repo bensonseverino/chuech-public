@@ -89,28 +89,26 @@ export function useHomeContent(): HomeView {
         // must still exist in the published list — a stale/draft slug can no
         // longer resurrect a card from the bundled fallback.
         const cmsProjects = cardsFromCms(cards.projects)
-        const bySlug = new Map(cmsProjects.map((project) => [project.slug, project]))
-        // Keep the home document's featured order, but only for slugs that are
-        // still published. The panel holds four cards (two per column), so cap
-        // it — the complete list stays available on /work.
-        const featured = next.latestWork.featured
-          .filter((entry) => bySlug.has(entry.slug))
+        const bySlug = new Set(cmsProjects.map((project) => project.slug))
+
+        // Show the uploaded/featured projects first, in the owner's order.
+        // Where there are not enough of them, fill the remaining slots with
+        // the other uploaded (published) works — never invented fallback rows.
+        const chosen = next.latestWork.featured
+          .map((entry) => entry.slug)
+          .filter((slug) => bySlug.has(slug))
           .slice(0, 4)
-        const used = new Set(featured.map((entry) => entry.slug))
-        const columns = ['right', 'right', 'left', 'left'] as const
-        let index = 0
         for (const project of cmsProjects) {
-          if (featured.length >= 4) break
-          if (!used.has(project.slug)) {
-            while (index < 4 && featured.some((entry) => entry.column === columns[index])) {
-              index += 1
-            }
-            if (index >= 4) break
-            featured.push({ slug: project.slug, column: columns[index] })
-            used.add(project.slug)
-            index += 1
-          }
+          if (chosen.length >= 4) break
+          if (!chosen.includes(project.slug)) chosen.push(project.slug)
         }
+
+        // Exactly two cards lead with the right column (the two shown on
+        // mobile) and the next two sit in the left column at md+ — regardless
+        // of the column values the home document happened to store.
+        const columns = ['right', 'right', 'left', 'left'] as const
+        const featured = chosen.map((slug, index) => ({ slug, column: columns[index] }))
+
         next = {
           ...next,
           latestWork: { ...next.latestWork, featured },

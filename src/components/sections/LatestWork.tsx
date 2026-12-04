@@ -26,12 +26,17 @@ export default function LatestWork({
   testimonials: TestimonialView[]
   intro?: string
 }) {
+  // The first two published projects lead with the right column — those are
+  // the two cards shown on mobile. The next two join the left column at md+,
+  // so a wide screen showcases four and a phone shows two. Column values in
+  // the CMS document are only an ordering hint: deriving them from position
+  // guarantees the 2/4 split even when an owner saved all four as "left".
   const cards = view.featured.flatMap((entry) => {
     const project = projects.find((candidate) => candidate.slug === entry.slug)
-    return project ? [{ project, column: entry.column }] : []
+    return project ? [project] : []
   })
-  const rightProjects = cards.filter((card) => card.column === 'right').map((card) => card.project)
-  const leftProjects = cards.filter((card) => card.column === 'left').map((card) => card.project)
+  const rightProjects = cards.slice(0, 2)
+  const leftProjects = cards.slice(2, 4)
 
   return (
     <section
