@@ -67,8 +67,21 @@ export function useSiteChrome(): SiteContent {
   return useOutletContext<SiteContent>()
 }
 
+/**
+ * Only published CMS works may appear in "Our latest work". The bundled
+ * fallback copy (hero, intro, services, testimonials) still renders while the
+ * API is unreachable, but its `PROJECTS` are NOT work — showing them would put
+ * un-published case studies back on the site. The panel starts empty and fills
+ * from `/api/public/projects` only.
+ */
+const HOME_NO_WORKS: HomeView = {
+  ...HOME_FALLBACK,
+  projects: [],
+  latestWork: { ...HOME_FALLBACK.latestWork, featured: [] },
+}
+
 export function useHomeContent(): HomeView {
-  const [view, setView] = useState<HomeView>(HOME_FALLBACK)
+  const [view, setView] = useState<HomeView>(HOME_NO_WORKS)
 
   useEffect(() => {
     let active = true
@@ -82,40 +95,46 @@ export function useHomeContent(): HomeView {
     ]).then(([home, cards]) => {
       if (!active) return
 
-      let next = home?.data ? homeFromCms(home.data) : HOME_FALLBACK
-      if (cards && cards.projects.length > 0) {
-        // Published CMS cards are the only work the site may show. The home
-        // document keeps the editorial *order*, but any featured slug it names
-        // must still exist in the published list — a stale/draft slug can no
-        // longer resurrect a card from the bundled fallback.
-        const cmsProjects = cardsFromCms(cards.projects)
-        const bySlug = new Set(cmsProjects.map((project) => project.slug))
+      // CMS copy when published, bundled copy otherwise — but never bundled
+      // works. The two fields below are always overwritten from the API.
+      const base = home?.data ? homeFromCms(home.data) : HOME_NO_WORKS
+      const published = cards?.projects ?? []
 
-        // Show the uploaded/featured projects first, in the owner's order.
-        // Where there are not enough of them, fill the remaining slots with
-        // the other uploaded (published) works — never invented fallback rows.
-        const chosen = next.latestWork.featured
-          .map((entry) => entry.slug)
-          .filter((slug) => bySlug.has(slug))
-          .slice(0, 4)
-        for (const project of cmsProjects) {
-          if (chosen.length >= 4) break
-          if (!chosen.includes(project.slug)) chosen.push(project.slug)
-        }
-
-        // Exactly two cards lead with the right column (the two shown on
-        // mobile) and the next two sit in the left column at md+ — regardless
-        // of the column values the home document happened to store.
-        const columns = ['right', 'right', 'left', 'left'] as const
-        const featured = chosen.map((slug, index) => ({ slug, column: columns[index] }))
-
-        next = {
-          ...next,
-          latestWork: { ...next.latestWork, featured },
-          projects: cmsProjects,
-        }
+      if (published.length === 0) {
+        setView({
+          ...base,
+          projects: [],
+          latestWork: { ...base.latestWork, featured: [] },
+        })
+        return
       }
-      setView(next)
+
+      const cmsProjects = cardsFromCms(published)
+      const bySlug = new Set(cmsProjects.map((project) => project.slug))
+
+      // Show the uploaded/featured projects first, in the owner's order.
+      // Where there are not enough of them, fill the remaining slots with the
+      // other published works the CMS returned — never bundled fallback rows.
+      const chosen = base.latestWork.featured
+        .map((entry) => entry.slug)
+        .filter((slug) => bySlug.has(slug))
+        .slice(0, 4)
+      for (const project of cmsProjects) {
+        if (chosen.length >= 4) break
+        if (!chosen.includes(project.slug)) chosen.push(project.slug)
+      }
+
+      // Exactly two cards lead with the right column (the two shown on
+      // mobile) and the next two sit in the left column at md+ — regardless
+      // of the column values the home document happened to store.
+      const columns = ['right', 'right', 'left', 'left'] as const
+      const featured = chosen.map((slug, index) => ({ slug, column: columns[index] }))
+
+      setView({
+        ...base,
+        latestWork: { ...base.latestWork, featured },
+        projects: cmsProjects,
+      })
     })
     return () => {
       active = false
@@ -125,8 +144,15 @@ export function useHomeContent(): HomeView {
   return view
 }
 
+/** Published CMS works only on `/services` too — no bundled `LOCAL_PROJECTS`. */
+const SERVICES_NO_WORKS: ServicesPageView = {
+  ...SERVICES_FALLBACK,
+  projects: [],
+  latestWork: { ...SERVICES_FALLBACK.latestWork, featured: [] },
+}
+
 export function useServicesContent(): ServicesPageView {
-  const [view, setView] = useState<ServicesPageView>(SERVICES_FALLBACK)
+  const [view, setView] = useState<ServicesPageView>(SERVICES_NO_WORKS)
 
   useEffect(() => {
     let active = true
@@ -134,7 +160,15 @@ export function useServicesContent(): ServicesPageView {
       fetchEnvelope<ServicesPayload>('/services-page'),
       fetchAllProjects(),
     ]).then(([envelope, published]) => {
-      if (active && envelope) setView(servicesFromCms(envelope.data, published ?? undefined))
+      if (!active || !envelope) return
+      // Pass `[]` (not undefined) so servicesFromCms maps the published cards
+      // instead of falling back to the bundled project list.
+      const next = servicesFromCms(envelope.data, published ?? [])
+      setView({
+        ...next,
+        projects: published && published.length > 0 ? next.projects : [],
+        latestWork: { ...next.latestWork, featured: published && published.length > 0 ? next.latestWork.featured : [] },
+      })
     })
     return () => {
       active = false
@@ -183,8 +217,10 @@ function fallbackData(slug: string, fallback: ServicePageView): ServicePageData 
   const cached = FALLBACK_PAGES.get(slug)
   if (cached) return cached
 
+  // `[]` not `undefined`: servicePageFromCms would otherwise fall back to the
+  // bundled LOCAL_PROJECTS. Only published CMS works may be showcased.
   const value: ServicePageData = {
-    ...servicePageFromCms(null, undefined, fallback),
+    ...servicePageFromCms(null, [], fallback),
     stats: HOME_FALLBACK.stats,
     testimonials: HOME_FALLBACK.testimonials,
   }
@@ -222,7 +258,7 @@ export function useServicePage(slug: string): ServicePageData {
             page?.data ?? null,
             projects?.data,
             fallback,
-            published ?? undefined,
+            published ?? [],
           ),
           stats: homeView.stats,
           testimonials: homeView.testimonials,
